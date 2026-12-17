@@ -1,0 +1,35 @@
+/* Stone-framed parchment look for the game-over / victory banner.
+   Drop-in: it only restyles the existing .game-event panel and its children,
+   so the winner's name (.event-player, coloured with --player) and the big
+   result word (.event-result victory/defeat) keep working unchanged. */
+
+.game-event.panel {
+  background: linear-gradient(#f0e4c6, #d9c59a 60%, #c9b483) padding-box;
+  border: 14px solid transparent;
+  border-image: linear-gradient(#9c968c, #6f6a60 45%, #4b463e) 14 stretch;
+  border-radius: 10px;
+  padding: 30px 54px 26px;
+  gap: 4px;
+  box-shadow:
+    0 0 0 2px #2a2420,                     /* dark line around the stone frame */
+    inset 0 0 0 3px #caa64a,               /* gold inner line */
+    inset 0 0 22px rgba(120, 85, 30, 0.22),/* soft parchment vignette */
+    0 14px 40px rgba(0, 0, 0, 0.55);       /* drop shadow */
+}
+
+/* Winner name: keep the player colour, add a dark edge so light colours
+   (e.g. yellow) stay readable on the light parchment. */
+.game-event.panel .event-player {
+  -webkit-text-stroke: 1.5px #2a1708;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Result word: warm gold for victory, deep red for defeat. */
+.game-event.panel .event-result.victory {
+  background-image: linear-gradient(#fff0b0 0%, #e7b53e 42%, #b07a1c 100%);
+  -webkit-text-stroke-color: #4a2f0c;
+}
+.game-event.panel .event-result.defeat {
+  background-image: linear-gradient(#ee8a7a 0%, #c0241a 55%, #7a1010 100%);
+  -webkit-text-stroke-color: #3a1008;
+}

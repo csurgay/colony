@@ -1,0 +1,38 @@
+/* Per-town victory-point plaque: near-rectangular, flat player-colour background,
+   cream frame, a large star on the left poking up into the top frame, VP number
+   on the right. Sits inside the bottom of the town hex. */
+.vp-star {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 40px;
+  height: 19px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  background: var(--vp);
+  border: 2px solid #f2e7cd;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 1px 3px rgba(0, 0, 0, 0.5);
+  will-change: transform;
+}
+.vp-star-ic {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  transform: translateY(-4px); /* top tip pokes into the top frame */
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+.vp-num {
+  color: #fff;
+  font: 800 15px/1 Verdana, Tahoma, sans-serif;
+  paint-order: stroke;
+  -webkit-text-stroke: 2.2px #2a1708;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+}
