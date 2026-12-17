@@ -92,3 +92,83 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 .tut-launch:hover { filter: brightness(1.1); }
+
+/* --- animated board FX --- */
+.tut-ring {
+  position: fixed;
+  border: 3px solid #ffe08a;
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(255, 210, 90, 0.75), inset 0 0 10px rgba(255, 210, 90, 0.4);
+  pointer-events: none;
+  transform-origin: center;
+  animation: tut-pulse 1.25s ease-in-out infinite;
+}
+@keyframes tut-pulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.95; }
+  50% { transform: scale(1.12); opacity: 0.5; }
+}
+.tut-fx { position: fixed; inset: 0; pointer-events: none; }
+.tut-callout {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transform: translate(-50%, 0);
+  animation: tut-rise 1.6s ease-out forwards;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tut-callout img { width: 24px; height: 24px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
+.tut-callout span {
+  color: #fff3c4;
+  font: 800 16px Verdana, Tahoma, sans-serif;
+  paint-order: stroke;
+  -webkit-text-stroke: 3px #2a1708;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+@keyframes tut-rise {
+  0% { transform: translate(-50%, 6px); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: translate(-50%, -62px); opacity: 0; }
+}
+.tut-hint {
+  margin-top: 8px;
+  color: #ffcf6a;
+  font: italic 500 13.5px system-ui, sans-serif;
+  border-left: 3px solid #c99133;
+  padding-left: 9px;
+}
+
+/* --- interactive practice --- */
+.tut-ring-multi { animation-duration: 1.4s; }
+.tut-tap {
+  position: fixed;
+  width: 26px; height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 3px solid #fff3c4;
+  border-radius: 50%;
+  background: rgba(255, 224, 138, 0.35);
+  pointer-events: none;
+  animation: tut-tap 1.4s ease-out forwards;
+}
+@keyframes tut-tap {
+  0% { transform: scale(0.5); opacity: 0; }
+  25% { transform: scale(1); opacity: 1; }
+  60% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.tut-done {
+  position: fixed;
+  left: 50%; top: 42%;
+  transform: translate(-50%, -50%);
+  color: #bdf0a0;
+  font: 800 40px Georgia, serif;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  animation: tut-done 0.9s ease-out forwards;
+}
+@keyframes tut-done {
+  0% { transform: translate(-50%, -40%) scale(0.8); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+  100% { transform: translate(-50%, -58%) scale(1); opacity: 0; }
+}
