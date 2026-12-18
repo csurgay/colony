@@ -76,22 +76,6 @@
   font-weight: 700;
 }
 .tut-skip { opacity: 0.8; }
-/* floating launch button */
-.tut-launch {
-  position: fixed;
-  left: 12px;
-  bottom: 12px;
-  z-index: 900;
-  font: 700 13px Georgia, serif;
-  color: #241a0e;
-  background: linear-gradient(#e6c266, #b9842f);
-  border: 1px solid #f0cf83;
-  border-radius: 8px;
-  padding: 7px 14px;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-.tut-launch:hover { filter: brightness(1.1); }
 
 /* --- animated board FX --- */
 .tut-ring {
@@ -171,4 +155,13 @@
   0% { transform: translate(-50%, -40%) scale(0.8); opacity: 0; }
   30% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
   100% { transform: translate(-50%, -58%) scale(1); opacity: 0; }
+}
+
+/* --- input lock: only the designated hex is clickable during practice --- */
+.tut-lock { position: fixed; inset: 0; pointer-events: none; }
+.tut-block {
+  position: fixed;
+  background: rgba(10, 7, 4, 0.5);
+  pointer-events: auto;
+  display: none;
 }

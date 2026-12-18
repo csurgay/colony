@@ -1,3 +1,4 @@
+import { initTutorial } from "./assets/tutorial.js";
 import { VpStarLayer } from "./assets/vp-stars.js";
 /* index-Ci7FXCHa.js made readable: formatted, names restored where identifiable, minifier idioms undone.
  * Behaves the same as the original bundle (verified by re-minifying both with esbuild). */
@@ -40616,3 +40617,5 @@ window.nwc = {
   audio: audio,
 };
 q1();
+
+try { window.GameLogic = GameLogic; initTutorial({ get board(){ return boardView; }, get ui(){ return gameUI; } }); } catch (e) {}

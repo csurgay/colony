@@ -23,65 +23,47 @@ const ICON = {
 const STEPS = [
   {
     title: "Welcome to New World Colony",
-    text: "Claim land, grow your economy, and out-build your rivals. This quick tour plays out on the board. Use Next / Back, or Skip anytime.",
+    text: "Let's learn by playing. I'll guide every move — only the glowing hex is active, so you can't go wrong.",
     mode: "intro",
   },
   {
-    title: "Claim your first land",
-    text: "At the start you choose your starting territories. Tap one of the glowing hexes to claim it \u2014 go ahead, I'll wait.",
-    hint: "Tip: favour a spot that mixes grassland, a forest and a mountain nearby.",
+    title: "Claim your first territory",
+    text: "Each player claims one starting hex. When it's your turn, tap the glowing hex — only that one is active.",
+    hint: "Tip: a strong start has grassland (food), a forest (wood) and a mountain (stone) nearby.",
     practice: { targets: "goodStart" },
   },
   {
-    title: "Grassland → Food",
-    text: "Every hex you own produces from its terrain. Grassland yields Food, which keeps your colony growing.",
-    hint: "Tip: grab food-rich land early — it fuels everything else.",
-    target: { terrain: 0 }, focus: true,
-    callouts: [{ icon: "food", label: "Food" }],
+    title: "Settle next to your land",
+    text: "On your turn you expand by settling a hex next to your territory. Tap the glowing hex to settle it (tap once to select, again to confirm).",
+    hint: "Tip: grow toward the resources you're short on — food, wood, stone or gold.",
+    practice: { targets: "actionable" },
   },
   {
-    title: "Forest → Wood",
-    text: "Forests give Wood — your main early building material for towns and walls.",
-    hint: "Tip: a couple of forest hexes early lets you build before rivals do.",
-    target: { terrain: 1 }, focus: true,
-    callouts: [{ icon: "wood", label: "Wood" }],
+    title: "Expand your borders",
+    text: "Keep growing — settle another hex next to your land. Tap the glowing hex.",
+    hint: "Tip: take the terrain you lack, and deny good land to your rivals.",
+    practice: { targets: "actionable" },
   },
   {
-    title: "Mountains → Stone",
-    text: "Mountains produce Stone — needed for strong defenses and advanced buildings.",
-    hint: "Tip: hold a mountain or two so you can raise stone walls when threatened.",
-    target: { terrain: 2 }, focus: true,
-    callouts: [{ icon: "stone", label: "Stone" }],
-  },
-  {
-    title: "Towns → Victory stars",
-    text: "Build towns and they earn Victory stars each turn — shown on the plaque under the town, in your colour. Stars win the game.",
-    hint: "Tip: steady stars beat flashy expansion. Build towns and defend them.",
-    target: { town: true }, focus: true,
-    callouts: [{ icon: "star", label: "+Victory" }, { icon: "star", label: "" }],
-  },
-  {
-    title: "Watch your income",
-    text: "The bar at the bottom tracks Food, Wood, Stone and Gold with your per-turn income beneath each.",
-    hint: "Tip: keep every income positive — a resource at zero stalls your turn.",
+    title: "Resources & victory stars",
+    text: "The bar shows Food, Wood, Stone and Gold with your per-turn income. Towns earn victory stars — the plaque under each town, in your colour. Reach the star target to win.",
     target: { sel: ".resource-bar, .bottom-centre" },
   },
   {
-    title: "Build & defend",
-    text: "Tap a hex to settle it or raise a building: granary / sawmill / mine boost income, forts and walls defend. Wood walls add 5, stone walls 15.",
-    hint: "Tip: wall a border town before a neighbour builds a fort to invade it.",
-    target: { town: true }, focus: true,
-    callouts: [{ icon: "stone", label: "Wall" }],
+    title: "Build a town",
+    text: "Tap the glowing hex, then choose Town from the build menu. (Short on resources? Use Skip step.)",
+    hint: "Tip: place towns where they're easy to defend — behind your lines or walls.",
+    practice: { targets: "ownForBuild", detect: "struct", lock: false },
   },
   {
-    title: "Track the race",
-    text: "The scoreboard shows every player's star total. Watch who is pulling ahead and where their towns cluster.",
-    hint: "Tip: press the leader's weak border; defend your own star-makers first.",
-    target: { sel: ".scoreboard" },
+    title: "Conquer a neighbour",
+    text: "With a fort beside an enemy, tap their hex twice to invade and capture it. (Not possible yet? Skip step — you'll do it in a real match.)",
+    hint: "Tip: soften a border first — stone walls (15) are far tougher than wood (5).",
+    practice: { targets: "invadable", detect: "enemy", lock: false },
   },
   {
-    title: "Your move",
-    text: "That's the loop: settle strong land, build towns for stars, defend, and out-score your rivals. Start your colony — good luck!",
+    title: "You're ready",
+    text: "Settle strong land, expand, build towns for stars, and conquer when you can. Out-score your rivals — good luck!",
     mode: "intro",
   },
 ];
@@ -118,6 +100,8 @@ class Tutorial {
       '<div class="tut-spot"></div>' +
       '<div class="tut-ring"></div>' +
       '<div class="tut-fx"></div>' +
+      '<div class="tut-lock"><div class="tut-block"></div><div class="tut-block"></div>' +
+      '<div class="tut-block"></div><div class="tut-block"></div></div>' +
       '<div class="tut-coach">' +
       '  <div class="tut-step"></div>' +
       '  <div class="tut-title"></div>' +
@@ -134,6 +118,7 @@ class Tutorial {
     this.spot = root.querySelector(".tut-spot");
     this.ring = root.querySelector(".tut-ring");
     this.fx = root.querySelector(".tut-fx");
+    this.blocks = Array.from(root.querySelectorAll(".tut-block"));
     this.coach = root.querySelector(".tut-coach");
     this.elStep = root.querySelector(".tut-step");
     this.elTitle = root.querySelector(".tut-title");
@@ -170,44 +155,86 @@ class Tutorial {
     this.ring.style.display = mode === "board" ? "" : "none";
     this.spot.style.display = mode === "ui" || mode === "intro" ? "" : "none";
     this._clearRings();
+    this._releaseLock();
     this.practiceBase = null;
     this.practiceDone = false;
+    this.practiceTarget = null;
     if (mode === "board" && s.focus) {
       const terr = this._find(s.target);
       const b = this.ctx.board;
       if (terr && b && b.focusOn) try { b.focusOn(terr); } catch (e) {}
     }
     if (mode === "practice") {
-      this.practiceBase = this._ownedCount();
-      const tg = this._practiceTargets(s.practice);
-      this._makeRings(tg.length || 1);
-      const first = tg[0];
-      const b = this.ctx.board;
-      if (first && b && b.focusOn) try { b.focusOn(first); } catch (e) {}
+      const g0 = this.ctx.board && this.ctx.board.game;
+      this.practiceWasChoosing = !!(g0 && g0.isChoosingInitialTerritories);
+      this.practiceDetect = s.practice.detect || "owned";
+      this.practiceBase = this._metric(this.practiceDetect);
+      this.practiceSoft = s.practice.lock === false;
+      this.practicePicked = false;
     }
     this.root.querySelector(".tut-next").textContent =
       mode === "practice" ? "Skip step"
       : this.i >= this.steps.length - 1 ? "Finish" : "Next";
   }
 
-  _ownedCount() {
+  _mineNum() {
+    return this.ctx.ui && this.ctx.ui.local && this.ctx.ui.local.playerNum;
+  }
+  _terr() {
     const g = this.ctx.board && this.ctx.board.game;
-    const mine = this.ctx.ui && this.ctx.ui.local && this.ctx.ui.local.playerNum;
-    if (!g || !g.territories || mine == null) return 0;
-    return g.territories.filter((t) => t.owningPlayerNum === mine).length;
+    return (g && g.territories) || [];
+  }
+  _ownedCount() {
+    const mine = this._mineNum();
+    if (mine == null) return 0;
+    return this._terr().filter((t) => t.owningPlayerNum === mine).length;
+  }
+  _structCount() {
+    const mine = this._mineNum();
+    if (mine == null) return 0;
+    return this._terr().filter((t) => t.owningPlayerNum === mine && t.structure != null).length;
+  }
+  _enemyCount() {
+    const mine = this._mineNum();
+    return this._terr().filter((t) => t.owningPlayerNum > 0 && t.owningPlayerNum !== mine).length;
+  }
+  _metric(kind) {
+    return kind === "struct" ? this._structCount() : kind === "enemy" ? this._enemyCount() : this._ownedCount();
+  }
+  _metricDone(kind, base) {
+    if (base == null) return false;
+    return kind === "enemy" ? this._enemyCount() < base : this._metric(kind) > base;
   }
 
   _practiceTargets(p) {
     const g = this.ctx.board && this.ctx.board.game;
     if (!g || !g.territories) return [];
-    const mine = this.ctx.ui && this.ctx.ui.local && this.ctx.ui.local.playerNum;
-    if (p.targets === "actionable" && g.actionableTerritoriesFor && mine != null) {
-      try { return g.actionableTerritoriesFor(mine) || []; } catch (e) {}
+    const mine = this._mineNum();
+    if (p.targets === "goodStart") {
+      if (g.isChoosingInitialTerritories && mine != null &&
+          g.playerNumChoosingInitialTerritory !== mine) return [];
+      if (typeof g.logicForInitialTerritory === "function") {
+        const valid = g.territories.filter((t) => {
+          try { return g.logicForInitialTerritory(t) === 0; } catch (e) { return false; }
+        });
+        if (valid.length) return valid.slice(0, 14);
+      }
+      return g.territories.filter((x) => x.owningPlayerNum === 0 && x.terrainType !== 3).slice(0, 14);
     }
-    // goodStart: unowned hexes flagged as good starting points
-    let t = g.territories.filter((x) => x.isGoodStartingPoint && x.owningPlayerNum === 0);
-    if (!t.length) t = g.territories.filter((x) => x.owningPlayerNum === 0 && x.terrainType !== 3);
-    return t.slice(0, 8);
+    if (p.targets === "ownForBuild") {
+      return g.territories.filter((t) => t.owningPlayerNum === mine && t.structure == null).slice(0, 14);
+    }
+    if (p.targets === "invadable") {
+      let a = [];
+      try { a = g.actionableTerritoriesFor(mine) || []; } catch (e) {}
+      return a.filter((t) => t.owningPlayerNum > 0 && t.owningPlayerNum !== mine).slice(0, 14);
+    }
+    if (p.targets === "actionable" && g.actionableTerritoriesFor && mine != null) {
+      try {
+        return (g.actionableTerritoriesFor(mine) || []).filter((t) => t.owningPlayerNum !== mine).slice(0, 14);
+      } catch (e) {}
+    }
+    return [];
   }
 
   _clearRings() {
@@ -266,77 +293,135 @@ class Tutorial {
 
   _frame(t) {
     const s = this.steps[this.i];
-    const mode = this._mode(s);
-    if (mode === "practice") { this._framePractice(s, t); return; }
+    if (this._mode(s) === "practice") { this._framePractice(s, t); return; }
+    // non-practice: board stays locked; open a hole over the step's target (if any)
+    this.ring.style.display = "none";
+    this.spot.style.display = "none";
     const box = this._box();
-    if (mode === "ui") {
-      if (box) {
-        const pad = 8;
-        this.spot.style.opacity = "1";
-        this.spot.style.left = box.x - box.w / 2 - pad + "px";
-        this.spot.style.top = box.y - box.h / 2 - pad + "px";
-        this.spot.style.width = box.w + pad * 2 + "px";
-        this.spot.style.height = box.h + pad * 2 + "px";
-        this.coach.classList.toggle("tut-coach-top", box.y > innerHeight / 2);
-      }
-    } else if (mode === "intro") {
-      this.spot.style.left = "-60px";
-      this.spot.style.top = "-60px";
-      this.spot.style.width = "0px";
-      this.spot.style.height = "0px";
+    if (box) {
+      this._setLock({ x: box.x - box.w / 2 - 8, y: box.y - box.h / 2 - 8, w: box.w + 16, h: box.h + 16 });
+      this.coach.classList.toggle("tut-coach-top", box.y > innerHeight / 2);
+    } else {
+      this._setLock(null);
       this.coach.classList.remove("tut-coach-top");
-    } else if (mode === "board" && box) {
+    }
+  }
+
+  _framePractice(s, t) {
+    const b = this.ctx.board;
+    const g = b && b.game;
+    const mine = this.ctx.ui && this.ctx.ui.local && this.ctx.ui.local.playerNum;
+    const choosing = !!(g && g.isChoosingInitialTerritories);
+    const humanTurn = choosing
+      ? (g && g.playerNumChoosingInitialTerritory === mine)
+      : (g && g.playerTurn === mine);
+
+    if (!this.practicePicked && this._metricDone(this.practiceDetect, this.practiceBase)) {
+      this.practicePicked = true;
+      this._flash("\u2713 Nice!");
+      this.ring.style.display = "none";
+      this._releaseLock();
+      if (this.practiceWasChoosing)
+        this.elText.textContent =
+          "Nice! The other players are choosing their start \u2014 one moment\u2026";
+    }
+    if (!this.practiceDone) {
+      const ready = this.practiceWasChoosing ? !!(g && !g.isChoosingInitialTerritories) : this.practicePicked;
+      if (ready) {
+        this.practiceDone = true;
+        this._releaseLock();
+        const adv = () => { if (this.i >= this.steps.length - 1) this.end(); else this._go(this.i + 1); };
+        setTimeout(adv, this.practiceWasChoosing ? 500 : 900);
+      }
+    }
+    if (this.practicePicked) {
+      this.ring.style.display = "none";
+      this._releaseLock();
+      return;
+    }
+
+    if (humanTurn) {
+      if (!this.practiceTarget || !this._stillValid(this.practiceTarget, s.practice)) {
+        this.practiceTarget = this._pickStart(s.practice);
+        if (this.practiceTarget && b && b.focusOn) try { b.focusOn(this.practiceTarget); } catch (e) {}
+      }
+    }
+    const terr = humanTurn ? this.practiceTarget : null;
+    const box = terr && b && b.tileScreenBox && b.tileScreenBox(terr);
+    if (box && box.visible) {
       const d = box.r * 2.1;
+      this.ring.style.display = "";
       this.ring.style.left = box.x - d / 2 + "px";
       this.ring.style.top = box.y - d / 2 + "px";
       this.ring.style.width = d + "px";
       this.ring.style.height = d + "px";
       this.coach.classList.toggle("tut-coach-top", box.y > innerHeight / 2);
-      // spawn rising icon callouts periodically
-      if (s.callouts && t - this.lastCallout > 1300) {
-        this.lastCallout = t;
-        s.callouts.forEach((c, k) => setTimeout(() => this._callout(box, c), k * 260));
-      }
+      if (t - this.lastCallout > 1500) { this.lastCallout = t; this._tapCue(box); }
+      if (this.practiceSoft) this._releaseLock();
+      else this._setLock({ x: box.x - box.r, y: box.y - box.r, w: box.r * 2, h: box.r * 2 });
+    } else {
+      this.ring.style.display = "none";
+      if (this.practiceSoft) this._releaseLock();
+      else this._setLock(null);
     }
   }
 
-  _framePractice(s, t) {
-    const tg = this._practiceTargets(s.practice);
-    const b = this.ctx.board;
-    // position a ring over each target tile
-    (this.rings || []).forEach((ring, k) => {
-      const terr = tg[k];
-      const sb = terr && b && b.tileScreenBox && b.tileScreenBox(terr);
-      if (sb && sb.visible) {
-        const d = sb.r * 2.1;
-        ring.style.display = "";
-        ring.style.left = sb.x - d / 2 + "px";
-        ring.style.top = sb.y - d / 2 + "px";
-        ring.style.width = d + "px";
-        ring.style.height = d + "px";
-      } else {
-        ring.style.display = "none";
-      }
-    });
-    // a "tap here" cue bouncing on the first visible target
-    const first = tg[0];
-    const fb = first && b && b.tileScreenBox && b.tileScreenBox(first);
-    if (fb && fb.visible) {
-      this.coach.classList.toggle("tut-coach-top", fb.y > innerHeight / 2);
-      if (t - this.lastCallout > 1500) {
-        this.lastCallout = t;
-        this._tapCue(fb);
-      }
+  _maybeAdvance(g) {
+    if (this.practiceDone) return;
+    const ready = this.practiceWasChoosing
+      ? !!(g && !g.isChoosingInitialTerritories)
+      : this.practicePicked;
+    if (!ready) return;
+    this.practiceDone = true;
+    const adv = () => { if (this.i >= this.steps.length - 1) this.end(); else this._go(this.i + 1); };
+    setTimeout(adv, this.practiceWasChoosing ? 500 : 900);
+  }
+
+  _stillValid(terr, p) {
+    const g = this.ctx.board && this.ctx.board.game;
+    if (!g) return false;
+    const mine = this._mineNum();
+    if (p.targets === "ownForBuild") return terr.owningPlayerNum === mine && terr.structure == null;
+    if (p.targets === "actionable" || p.targets === "invadable") {
+      try { return (g.actionableTerritoriesFor(mine) || []).indexOf(terr) >= 0; } catch (e) { return false; }
     }
-    // detect: the player claimed/added a territory
-    if (!this.practiceDone && this.practiceBase != null &&
-        this._ownedCount() > this.practiceBase) {
-      this.practiceDone = true;
-      this._flashDone(() => {
-        if (this.i >= this.steps.length - 1) this.end();
-        else this._go(this.i + 1);
-      });
+    try { return g.logicForInitialTerritory(terr) === 0; } catch (e) { return false; }
+  }
+
+  _pickStart(p) {
+    const cands = this._practiceTargets(p);
+    if (!cands.length) return null;
+    let best = cands[0], bestScore = -1;
+    for (const c of cands) {
+      const sur = c.surrounding || [];
+      let score = sur.filter((n) => n && n.terrainType !== 3).length;
+      if (c.terrainType === 0) score += 0.5;
+      if (score > bestScore) { bestScore = score; best = c; }
     }
+    return best;
+  }
+
+  _setLock(hole) {
+    const bl = this.blocks;
+    if (!bl || bl.length < 4) return;
+    const W = innerWidth, H = innerHeight;
+    const put = (el, x, y, w, h) => {
+      if (w > 0 && h > 0) {
+        el.style.display = "block";
+        el.style.left = x + "px"; el.style.top = y + "px";
+        el.style.width = w + "px"; el.style.height = h + "px";
+      } else el.style.display = "none";
+    };
+    if (!hole) { put(bl[0], 0, 0, W, H); put(bl[1], 0, 0, 0, 0); put(bl[2], 0, 0, 0, 0); put(bl[3], 0, 0, 0, 0); return; }
+    const { x, y, w, h } = hole;
+    put(bl[0], 0, 0, W, y);
+    put(bl[1], 0, y + h, W, H - (y + h));
+    put(bl[2], 0, y, x, h);
+    put(bl[3], x + w, y, W - (x + w), h);
+  }
+
+  _releaseLock() {
+    (this.blocks || []).forEach((b) => (b.style.display = "none"));
   }
 
   _tapCue(box) {
@@ -349,12 +434,12 @@ class Tutorial {
     setTimeout(() => el.remove(), 1400);
   }
 
-  _flashDone(then) {
+  _flash(text) {
     const el = document.createElement("div");
     el.className = "tut-done";
-    el.textContent = "\u2713 Nice!";
+    el.textContent = text;
     this.fx.appendChild(el);
-    setTimeout(() => { el.remove(); then && then(); }, 900);
+    setTimeout(() => el.remove(), 900);
   }
 
   _callout(box, c) {
@@ -379,6 +464,9 @@ class Tutorial {
 }
 
 // ---- public entry ---------------------------------------------------------
+// No floating overlay: the launch lives in the main menu (a "Tutorial"
+// launch-button). The menu handler calls window.ColonyTutorial.arm() and then
+// the normal Start-Game flow; arm() runs the tutorial once the game is live.
 export function initTutorial(ctx) {
   let tut = null;
   const run = () => {
@@ -386,25 +474,18 @@ export function initTutorial(ctx) {
     tut = new Tutorial(ctx, STEPS);
     tut.start();
   };
-  const btn = document.createElement("button");
-  btn.className = "tut-launch";
-  btn.type = "button";
-  btn.textContent = "Tutorial";
-  btn.title = "How to play";
-  btn.onclick = run;
-  document.body.appendChild(btn);
-
-  let seen = false;
-  try { seen = !!localStorage.getItem(SEEN_KEY); } catch (e) {}
-  if (!seen) {
+  const arm = () => {
+    if (tut && tut.active) return;
+    const t0 = Date.now();
     const timer = setInterval(() => {
       const b = ctx.board, ui = ctx.ui;
       if (ui && ui.local && b && b.game && b.tiles && b.tiles.length > 0) {
         clearInterval(timer);
         run();
+      } else if (Date.now() - t0 > 120000) {
+        clearInterval(timer);
       }
-    }, 1500);
-    setTimeout(() => clearInterval(timer), 120000);
-  }
-  window.ColonyTutorial = { start: run };
+    }, 500);
+  };
+  window.ColonyTutorial = { start: run, arm };
 }

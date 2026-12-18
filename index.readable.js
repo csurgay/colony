@@ -40142,6 +40142,10 @@ function q1() {
       n0(`Load Game`, J1, j1().length === 0),
       n0(`Online Match`, () => {}, true),
       $(`div`, { class: `launch-note`, text: `Online matches are coming soon.` }),
+      n0(`Tutorial`, () => {
+        try { window.ColonyTutorial && window.ColonyTutorial.arm(); } catch (e) {}
+        y0(new GameSession({ numPlayers: 2, playerKinds: [1, 3, 3, 3], playerColors: [1, 2, 3, 4], boardSize: 0, mode: 0, maxCapitalPoints: 100, randomSeed: 777 }), P1());
+      }),
       $(
         `div`,
         { class: `launch-links` },
